@@ -1,0 +1,35 @@
+name: Android
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17.0.14+7'
+          cache: gradle
+      - run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+      - run: ./gradlew --stacktrace testDebugUnitTest lintDebug assembleDebug
+      - run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            for so in libopenvpn.so libovpnexec.so; do
+              unzip -p "$apk" "lib/$abi/$so" | cmp - "app/build/engine/lib/$abi/$so"
+            done
+          done
+          bash scripts/sources.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AURA-VPN-debug
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            aura-sources.tar.gz
+          if-no-files-found: error
