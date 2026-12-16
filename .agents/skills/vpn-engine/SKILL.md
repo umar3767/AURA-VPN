@@ -1,5 +1,5 @@
 ---
 name: vpn-engine
-description: Implement or review VPN Gate discovery, OpenVPN integration, Android VPN routing and connection safety.
+description: Adapt Hiddify upstream VPN core, profile discovery and routing without breaking working tunnel behavior.
 ---
-Read PROJECT.md. Verify upstream engine APIs and license before choosing integration. Use real tunnel lifecycle callbacks, not timers or simulated success. Validate untrusted CSV and profiles; preserve certificate verification. Bound connection attempts, cancel stale attempts, handle network changes, DNS and IPv6. Unit-test parser, ranking and state transitions with fixtures. Distinguish TCP reachability from a successful VPN tunnel. Never claim TikTok works without device testing.
+Read PROJECT.md. Pin official upstream source and verify version and licenses. Preserve native core and supported WARP/MASQUE/Psiphon behavior; no new protocol implementation. Verify Aether terms and official provisioning mechanism; use user import if automatic provisioning cannot be verified. Never embed shared secrets or disable certificate checks. Preserve diagnostics, DNS, IPv6, consent and real lifecycle callbacks. Test profile parsing and connection state; report device-only tests.
