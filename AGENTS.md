@@ -1,0 +1,2 @@
+# AURA VPN
+Build a real Android APK, not a mock. Read PROJECT.md first. Use .agents/skills/vpn-engine/SKILL.md for networking and android-release/SKILL.md for builds. Work in one implementation pass; do not stop for routine choices. Keep PROGRESS.md concise with decisions, tests and blockers. Pin compatible dependencies; verify upstream APIs and licenses. Never invent test results, credentials or working servers. Do not commit secrets. Run checks before pushing; diagnose actual CI logs rather than guessing. No paid services. Report remaining device-only tests explicitly.
