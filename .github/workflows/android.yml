@@ -1,40 +1,62 @@
-name: Android
+name: AURA Android
 on: [push, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  debug:
+  apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
+    env:
+      CI: true
+      CHANNEL: prod
+      GRADLE_OPTS: -Dorg.gradle.workers.max=2
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '17.0.14+7'
-          cache: gradle
-      - name: Check Android SDK
-        run: |
-          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/34.0.0/apksigner" ]]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;34.0.0'
-          fi
-          test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
-      - run: ./gradlew --stacktrace testDebugUnitTest lintDebug assembleDebug
-      - run: |
-          apk=app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$apk"
-          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
-            for so in libopenvpn.so libovpnexec.so; do
-              unzip -p "$apk" "lib/$abi/$so" | cmp - "app/build/engine/lib/$abi/$so"
-            done
-          done
-          bash scripts/sources.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e
         with:
-          name: AURA-VPN-debug
+          flutter-version: 3.38.5
+          channel: stable
+          cache: true
+      - name: Android SDK and native dependencies
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-31' 'platforms;android-33' 'platforms;android-34' 'platforms;android-35' 'platforms;android-36' 'build-tools;34.0.0' 'build-tools;35.0.0' 'ndk;28.2.13676358'
+          if [[ ! -e /usr/lib/x86_64-linux-gnu/libsqlite3.so ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y libsqlite3-dev
+          fi
+      - name: Prepare pinned source, core and generated code
+        run: bash scripts/prepare.sh
+      - name: Check profiles, connection state and Android adaptation
+        run: bash scripts/check.sh
+      - name: Build universal Android APK
+        working-directory: build/client
+        run: flutter build apk --debug --no-pub -t lib/main_prod.dart --target-platform android-arm,android-arm64,android-x64 --dart-define=commit="${GITHUB_SHA:0:7}"
+      - name: Verify signature, identity and native libraries
+        run: |
+          cp build/client/build/app/outputs/flutter-apk/app-debug.apk build/AURA-VPN.apk
+          bash scripts/verify.sh build/AURA-VPN.apk
+      - name: Verify public source fork before distribution
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          parent=$(gh api repos/umar3767/hiddify-app --jq 'select(.private==false) | .parent.full_name')
+          test "$parent" = hiddify/hiddify-app
+          git archive --format=tar.gz -o build/aura-source.tar.gz HEAD
+          git -C build/client archive --format=tar.gz -o ../hiddify-app-source.tar.gz "$(cat aura/revision)"
+          curl -fsSL --retry 3 https://codeload.github.com/hiddify/hiddify-core/tar.gz/4e5a9a357003d0a995360586702fd24c53042e3f -o build/hiddify-core-source.tar.gz
+          echo 'release=yes' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.source.outputs.release == 'yes'
+        with:
+          name: AURA-VPN-Android
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            aura-sources.tar.gz
+            build/AURA-VPN.apk
+            build/*-source.tar.gz
           if-no-files-found: error
