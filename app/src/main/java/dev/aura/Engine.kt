@@ -31,6 +31,7 @@ class Engine(private val service: TunnelService, private val target: String) {
                 val socket = LocalServerSocket(listener.fileDescriptor)
                 val child = ProcessBuilder("$lib/libovpnexec.so", "--config", "stdin").apply {
                     environment()["LD_LIBRARY_PATH"] = lib
+                    environment()["TMPDIR"] = service.cacheDir.absolutePath
                     redirectErrorStream(true)
                     redirectOutput(File("/dev/null"))
                 }.start()

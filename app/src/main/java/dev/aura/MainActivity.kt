@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -49,7 +50,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         route = prefs.getString("route", "all") ?: "all"
         pending = savedInstanceState?.getBoolean("pending") == true
         setContent {
@@ -58,16 +59,18 @@ class MainActivity : ComponentActivity() {
                 val status by TunnelService.status.collectAsState()
                 var sheet by rememberSaveable { mutableStateOf("") }
                 val enabled = !pending && !status.running
-                Dashboard(status, route, problem, pending,
-                    settings = { sheet = "settings" },
-                    toggle = {
-                        when {
-                            status.running -> startService(Intent(this, TunnelService::class.java)
-                                .setAction(TunnelService.STOP))
-                            !prefs.getBoolean("warned", false) -> sheet = "warning"
-                            else -> request()
-                        }
-                    })
+                CompositionLocalProvider(LocalContentColor provides Color.White) {
+                    Dashboard(status, route, problem, pending,
+                        settings = { sheet = "settings" },
+                        toggle = {
+                            when {
+                                status.running -> startService(Intent(this, TunnelService::class.java)
+                                    .setAction(TunnelService.STOP))
+                                !prefs.getBoolean("warned", false) -> sheet = "warning"
+                                else -> request()
+                            }
+                        })
+                }
                 when (sheet) {
                     "warning" -> AlertDialog(onDismissRequest = { sheet = "" },
                         title = { Text("Публичная сеть VPN Gate") },
@@ -182,13 +185,13 @@ private fun Dashboard(status: Status, route: String, problem: String, pending: B
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = settings) { Text("Настройки", color = dim) }
             }
-            Spacer(Modifier.height(42.dp))
+            Spacer(Modifier.height(24.dp))
             Text(status.phase.title, fontWeight = FontWeight.SemiBold, fontSize = 27.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             Text(problem.ifBlank { status.detail.ifBlank { "Автоподбор сервера" } },
                 color = if (problem.isNotBlank() || status.phase == Phase.ERROR) Color(0xFFFFAD9A) else dim,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp))
-            Box(Modifier.size(265.dp).background(Brush.radialGradient(
+            Box(Modifier.size(242.dp).background(Brush.radialGradient(
                 listOf(accent.copy(alpha = .30f), Color.Transparent))), contentAlignment = Alignment.Center) {
                 if (busy) CircularProgressIndicator(Modifier.size(208.dp), color = mint, strokeWidth = 2.dp)
                 Box(Modifier.size(189.dp).border(1.dp, accent.copy(.6f), CircleShape)
