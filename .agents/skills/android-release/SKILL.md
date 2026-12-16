@@ -1,5 +1,5 @@
 ---
 name: android-release
-description: Configure Android Gradle builds, tests, GitHub Actions and APK delivery.
+description: Build and test the adapted Hiddify Android app and publish APK artifacts using GitHub Actions.
 ---
-Inspect existing files and installed toolchain first. Pin mutually compatible JDK, AGP, Kotlin and Gradle wrapper; verify native engine ABIs and licenses. Run lint, unit tests and assembleDebug; inspect APK contents. Configure CI on push and workflow_dispatch with read-only permissions, pinned action versions, Gradle cache and APK upload. Inspect real failing logs and fix root causes. Do not expose signing keys; debug APK is acceptable for personal testing. Report exact artifact path and checks actually executed.
+Use upstream verified Flutter/native build instructions and pinned toolchain, submodules and native dependencies. Do not assume old Kotlin/Gradle pipeline is compatible. Preserve license notices and required corresponding source. Run upstream checks and build APK; inspect actual logs, ABI packaging and artifact. Configure CI with least privilege and no secrets in repository. Debug APK acceptable for personal testing. Report exact artifact and actual test results.
